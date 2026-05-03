@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AniDex - Ultimate Character Database</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* --- Tema & Variabel (Default Dark Mode) --- */
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --accent: #ec4899;
+            --gold: #f59e0b;
+            --green: #10b981;
+            --red: #ef4444;
+            
+            /* Variabel Warna Dinamis */
+            --bg-dark: #0f172a;
+            --bg-card: rgba(30, 41, 59, 0.7);
+            --text-light: #f8fafc;
+            --text-muted: #94a3b8;
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --header-bg: rgba(15, 23, 42, 0.85);
+            --dropdown-hover: rgba(255,255,255,0.1);
+            
+            /* Transisi Halus */
+            --spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* --- Variabel Light Mode --- */
+        body.light-mode {
+            --bg-dark: #f8fafc; 
+            --bg-card: rgba(255, 255, 255, 0.9);
+            --text-light: #0f172a; 
+            --text-muted: #475569;
+            --glass-border: rgba(0, 0, 0, 0.1);
+            --header-bg: rgba(248, 250, 252, 0.85);
+            --dropdown-hover: rgba(0,0,0,0.05);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            background-color: var(--bg-dark); color: var(--text-light); min-height: 100vh;
+            background-image: radial-gradient(circle at 15% 50%, rgba(99, 102, 241, 0.12), transparent 25%),
+                              radial-gradient(circle at 85% 30%, rgba(236, 72, 153, 0.12), transparent 25%);
+            background-attachment: fixed;
+            transition: background-color 0.4s ease, color 0.4s ease; 
+        }
+
+        @keyframes fadeInScale { 
+            from { opacity: 0; transform: translateY(20px) scale(0.95); } 
+            to { opacity: 1; transform: translateY(0) scale(1); } 
+        }
+
+        /* --- Header & Navigasi --- */
+        header {
+            text-align: center; padding: 25px 20px 20px; background: var(--header-bg);
+            position: sticky; top: 0; z-index: 100; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--glass-border); transition: background 0.4s ease;
+        }
+
+        .top-bar { position: absolute; top: 20px; right: 20px; z-index: 10; }
+
+        .theme-toggle {
+            background: var(--bg-card); border: 1px solid var(--glass-border);
+            color: var(--text-light); border-radius: 50%; width: 45px; height: 45px;
+            font-size: 1.2rem; cursor: pointer; transition: all 0.3s var(--spring);
+            display: flex; justify-content: center; align-items: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .theme-toggle:hover { transform: scale(1.1) rotate(15deg); color: var(--gold); }
+
+        .logo {
+            font-size: 2.2rem; font-weight: 800; margin-bottom: 20px; letter-spacing: -0.5px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            display: inline-block;
+        }
+
+        /* --- Kontrol Panel & Pencarian --- */
+        .controls { display: flex; flex-direction: column; align-items: center; gap: 15px; max-width: 1000px; margin: 0 auto; width: 100%; }
+
+        .search-container-group {
+            display: flex; width: 100%; gap: 15px; justify-content: center; align-items: center;
+        }
+
+        .search-wrapper { flex: 1; position: relative; width: 100%; }
+        .search-bar { position: relative; width: 100%; height: 50px; }
+        .search-bar input {
+            width: 100%; height: 100%; padding: 0 20px 0 50px; border-radius: 25px;
+            border: 2px solid var(--glass-border); background: var(--bg-card);
+            color: var(--text-light); font-size: 1rem; outline: none; transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        .search-bar input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15); }
+        .search-bar i { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 1.1rem; }
+
+        /* Dropdown Autocomplete */
+        .search-dropdown {
+            position: absolute; top: calc(100% + 10px); left: 0; right: 0;
+            background: var(--bg-card); border: 1px solid var(--glass-border); border-radius: 16px;
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); z-index: 200;
+            display: none; max-height: 320px; overflow-y: auto; box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            transform-origin: top; animation: dropDownAnim 0.2s ease-out;
+        }
+        @keyframes dropDownAnim { from { opacity: 0; transform: scaleY(0.95); } to { opacity: 1; transform: scaleY(1); } }
+        
+        .search-dropdown.active { display: block; }
+        .suggestion-item {
+            padding: 12px 20px; display: flex; align-items: center; gap: 15px;
+            cursor: pointer; border-bottom: 1px solid var(--glass-border); transition: background 0.2s; text-align: left;
+        }
+        .suggestion-item:last-child { border-bottom: none; }
+        .suggestion-item:hover { background: var(--dropdown-hover); padding-left: 25px; /* Indent efek */ }
+        .suggestion-item img { width: 45px; height: 45px; border-radius: 8px; object-fit: cover; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        .suggestion-item.round-img img { border-radius: 50%; } 
+        .suggestion-item span { font-size: 1rem; font-weight: 600; display: block; }
+        .suggestion-item small { color: var(--text-muted); font-size: 0.85rem; margin-top: 2px; display: block; }
+        .dropdown-loading { padding: 20px; text-align: center; color: var(--text-muted); font-size: 0.95rem; }
+
+        /* Tombol Kategori Navigasi (Horizontal Scroll untuk Mobile) */
+        .nav-buttons { 
+            display: flex; gap: 12px; width: 100%; justify-content: center;
+            overflow-x: auto; padding-bottom: 5px; scrollbar-width: none; /* Hide scrollbar Firefox */
+            -webkit-overflow-scrolling: touch; scroll-snap-type: x mandatory;
+        }
+        .nav-buttons::-webkit-scrollbar { display: none; } /* Hide scrollbar Chrome/Safari */
+
+        .btn {
+            padding: 10px 20px; border-radius: 25px; border: 1px solid var(--glass-border);
+            color: var(--text-light); font-weight: 600; font-size: 0.95rem; cursor: pointer;
+            display: flex; align-items: center; gap: 8px; transition: all 0.3s var(--spring);
+            background: var(--bg-card); outline: none; flex-shrink: 0; scroll-snap-align: start;
+        }
+        .btn:hover { transform: translateY(-3px); border-color: var(--primary); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .btn:active { transform: translateY(0); }
+        
+        .btn.active-all { background: var(--green); border-color: var(--green); color: white; }
+        .btn.active-top { background: var(--gold); border-color: var(--gold); color: black; }
+        .btn.active-least { background: var(--red); border-color: var(--red); color: white; }
+        .btn.active-anime { background: var(--accent); border-color: var(--accent); color: white; }
+        .btn.active-fav { background: var(--accent); border-color: var(--accent); color: white; }
+        .btn-random { background: var(--primary); border-color: var(--primary); color: white; }
+
+        /* --- Galeri Grid --- */
+        .container { max-width: 1400px; margin: 40px auto; padding: 0 20px 80px; }
+        .section-title { text-align: center; font-size: 2rem; margin-bottom: 40px; font-weight: 800; letter-spacing: -0.5px; }
+        .section-title span { color: var(--accent); position: relative; }
+        
+        .gallery-container { 
+            display: grid; 
+            /* Grid super responsif: Min 200px di PC, akan diatur ulang di Media Query untuk HP */
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); 
+            gap: 25px; 
+        }
+
+        /* Kartu Karakter */
+        .card {
+            background: var(--bg-card); border: 1px solid var(--glass-border); border-radius: 16px;
+            overflow: hidden; position: relative; cursor: pointer; 
+            animation: fadeInScale 0.6s var(--spring) backwards; 
+            transition: transform 0.4s var(--spring), box-shadow 0.4s ease, border-color 0.4s ease;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+            display: flex; flex-direction: column;
+        }
+        .card:hover { 
+            transform: translateY(-12px) scale(1.02); 
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2); 
+            border-color: var(--primary); 
+            z-index: 2;
+        }
+        
+        .card-img-wrapper { position: relative; width: 100%; height: 320px; overflow: hidden; }
+        .card img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.7s ease; }
+        .card:hover img { transform: scale(1.08); }
+        
+        .fav-btn {
+            position: absolute; top: 12px; right: 12px; background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255,255,255,0.2); border-radius: 50%; width: 38px; height: 38px;
+            display: flex; justify-content: center; align-items: center; cursor: pointer; color: white;
+            transition: all 0.3s var(--spring); z-index: 10; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+        }
+        .fav-btn:hover { transform: scale(1.15); background: rgba(0,0,0,0.8); }
+        .fav-btn.favorited { color: var(--accent); border-color: var(--accent); background: rgba(236, 72, 153, 0.2); }
+
+        .rank-badge {
+            position: absolute; top: 12px; left: 12px; background: var(--gold); color: #000;
+            font-weight: 800; padding: 5px 10px; border-radius: 8px; font-size: 0.85rem; z-index: 10;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        .card-info {
+            padding: 15px; text-align: center; flex-grow: 1; display: flex; flex-direction: column; justify-content: center;
+            background: linear-gradient(to top, var(--bg-dark) 0%, transparent 100%);
+            position: absolute; bottom: 0; width: 100%;
+        }
+        body.light-mode .card-info { background: linear-gradient(to top, rgba(255,255,255,1) 0%, rgba(255,255,255,0) 100%); }
+        .card-info h3 { font-size: 1.1rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
+        body.light-mode .card-info h3 { text-shadow: none; }
+        .card-info p { font-size: 0.85rem; color: var(--gold); margin-top: 5px; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+        body.light-mode .card-info p { text-shadow: none; color: #d97706; }
+
+        /* --- Load More & Status --- */
+        .status-message { text-align: center; font-size: 1.2rem; color: var(--text-muted); padding: 40px; grid-column: 1 / -1; font-weight: 500; }
+        .load-more-container { text-align: center; margin-top: 50px; display: none; }
+        .btn-load-more {
+            background: var(--primary); color: white; border: none; padding: 15px 40px;
+            font-size: 1.1rem; font-weight: 600; border-radius: 30px; cursor: pointer; transition: all 0.3s var(--spring);
+            box-shadow: 0 10px 20px rgba(99, 102, 241, 0.3);
+        }
+        .btn-load-more:hover { background: var(--primary-hover); transform: translateY(-3px) scale(1.02); box-shadow: 0 15px 25px rgba(99, 102, 241, 0.4); }
+        .btn-load-more:active { transform: translateY(0); }
+        .btn-load-more:disabled { background: var(--text-muted); cursor: not-allowed; transform: none; box-shadow: none; }
+
+        .spinner {
+            display: inline-block; width: 45px; height: 45px; border: 4px solid var(--glass-border);
+            border-radius: 50%; border-top-color: var(--primary); animation: spin 1s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* --- Modal (Pop-up) --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            display: flex; justify-content: center; align-items: center; padding: 20px;
+            opacity: 0; pointer-events: none; transition: opacity 0.4s ease; z-index: 1000;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        
+        .modal-content {
+            background: var(--bg-dark); width: 100%; max-width: 900px; max-height: 90vh;
+            border-radius: 24px; border: 1px solid var(--glass-border); display: flex; overflow: hidden;
+            transform: scale(0.9) translateY(30px); opacity: 0; transition: all 0.5s var(--spring); 
+            box-shadow: 0 30px 60px rgba(0,0,0,0.5);
+        }
+        .modal-overlay.active .modal-content { transform: scale(1) translateY(0); opacity: 1; }
+        
+        .modal-image { flex: 1; max-width: 400px; position: relative; }
+        .modal-image img { width: 100%; height: 100%; object-fit: cover; cursor: pointer; }
+        
+        .modal-details { flex: 1.5; padding: 50px 40px; overflow-y: auto; position: relative; }
+        .modal-details h2 { font-size: 2.5rem; color: var(--text-light); margin-bottom: 5px; font-weight: 800; letter-spacing: -1px; line-height: 1.2; }
+        .modal-details h4 { color: var(--primary); margin-bottom: 25px; font-size: 1.2rem; font-weight: 600; }
+        .modal-details p { line-height: 1.8; color: var(--text-muted); white-space: pre-wrap; font-size: 1.05rem; }
+        
+        .close-btn {
+            position: absolute; top: 20px; right: 20px; background: rgba(0,0,0,0.1); border: 1px solid var(--glass-border);
+            border-radius: 50%; width: 45px; height: 45px; display: flex; justify-content: center; align-items: center;
+            color: var(--text-light); font-size: 1.5rem; cursor: pointer; transition: all 0.3s var(--spring); z-index: 50;
+            backdrop-filter: blur(5px);
+        }
+        .close-btn:hover { background: var(--accent); border-color: var(--accent); color: white; transform: rotate(90deg) scale(1.1); }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 10px; border: 2px solid var(--bg-dark); }
+        ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+
+        /* =========================================
+           RESPONSIVE DESIGN (SMARTPHONE & TABLET)
+           ========================================= */
+        @media (max-width: 992px) {
+            .gallery-container { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 20px; }
+            .card-img-wrapper { height: 260px; }
+        }
+
+        @media (max-width: 768px) {
+            header { padding: 15px 15px 10px; }
+            .logo { font-size: 1.8rem; margin-bottom: 10px; margin-top: 5px; }
+            
+            /* Top Bar pindah ke dalam alur agar rapi */
+            .top-bar { position: relative; top: 0; right: 0; display: flex; justify-content: flex-end; width: 100%; margin-bottom: -40px; z-index: 20; }
+            .theme-toggle { width: 38px; height: 38px; font-size: 1rem; }
+
+            /* Kotak Pencarian ditumpuk vertikal (Stack) */
+            .search-container-group { flex-direction: column; gap: 10px; }
+            .search-bar { height: 45px; }
+            .search-bar input { font-size: 0.95rem; }
+
+            /* Menu Tombol Geser (Horizontal Scroll) */
+            .nav-buttons { justify-content: flex-start; padding-bottom: 10px; margin-top: 5px; }
+            .btn { font-size: 0.85rem; padding: 8px 16px; }
+
+            /* Grid 2 Kolom untuk Layar HP */
+            .container { margin: 20px auto; padding: 0 15px 40px; }
+            .section-title { font-size: 1.5rem; margin-bottom: 25px; }
+            .gallery-container { 
+                grid-template-columns: repeat(2, 1fr); /* Paksa 2 Kolom di HP */
+                gap: 12px; 
+            }
+            .card-img-wrapper { height: 200px; } /* Sesuaikan tinggi gambar di HP */
+            .card-info { padding: 10px; }
+            .card-info h3 { font-size: 0.95rem; }
+            .card-info p { font-size: 0.75rem; }
+            .fav-btn { width: 32px; height: 32px; top: 8px; right: 8px; }
+
+            /* Modal Responsive */
+            .modal-content { flex-direction: column; max-height: 95vh; border-radius: 20px; }
+            .modal-image { max-width: 100%; height: 300px; flex: none; }
+            .modal-details { padding: 25px 20px; flex: auto; }
+            .modal-details h2 { font-size: 1.8rem; }
+            .modal-details h4 { font-size: 1rem; margin-bottom: 15px; }
+            .modal-details p { font-size: 0.95rem; }
+            .close-btn { top: 15px; right: 15px; width: 38px; height: 38px; font-size: 1.2rem; background: rgba(0,0,0,0.5); border-color: transparent; color: white;}
+        }
+
+        @media (max-width: 380px) {
+            /* Untuk HP yang sangat kecil / jadul */
+            .gallery-container { grid-template-columns: 1fr; } /* Jadi 1 kolom */
+            .card-img-wrapper { height: 280px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="top-bar">
+            <button id="theme-toggle" class="theme-toggle" title="Ganti Tema">
+                <i class="fa-solid fa-sun"></i>
+            </button>
+        </div>
+        
+        <div class="logo"><i class="fa-solid fa-meteor"></i> AniDex</div>
+        
+        <div class="controls">
+            
+            <div class="search-container-group">
+                <!-- Search Karakter -->
+                <div class="search-wrapper">
+                    <div class="search-bar">
+                        <i class="fa-solid fa-user"></i>
+                        <input type="text" id="search-input" placeholder="Cari Karakter (Luffy, Zoro...)" autocomplete="off">
+                        <div class="search-dropdown" id="search-dropdown"></div>
+                    </div>
+                </div>
+
+                <!-- Search Judul Anime -->
+                <div class="search-wrapper">
+                    <div class="search-bar">
+                        <i class="fa-solid fa-tv"></i>
+                        <input type="text" id="anime-search-input" placeholder="Cari Judul Anime..." autocomplete="off">
+                        <div class="search-dropdown" id="anime-search-dropdown"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tombol Kategori Navigasi (Bisa di-swipe di HP) -->
+            <div class="nav-buttons">
+                <button class="btn active-all" id="btn-all" data-mode="all"><i class="fa-solid fa-globe"></i> Semua</button>
+                <button class="btn" id="btn-top" data-mode="top"><i class="fa-solid fa-trophy"></i> Terfavorit</button>
+                <button class="btn" id="btn-least" data-mode="least"><i class="fa-solid fa-heart-crack"></i> Tersedikit</button>
+                <button class="btn btn-random" id="btn-random"><i class="fa-solid fa-dice"></i> Gacha Popular</button>
+                <button class="btn" id="btn-fav" data-mode="fav"><i class="fa-solid fa-heart"></i> Koleksiku</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <h2 id="section-title" class="section-title">Semua <span>Karakter</span></h2>
+        <div class="gallery-container" id="gallery"></div>
+        <div id="status-container" class="status-message"></div>
+        <div class="load-more-container" id="load-more-container">
+            <button class="btn-load-more" id="btn-load-more">Muat Lebih Banyak</button>
+        </div>
+    </main>
+
+    <!-- Modal Pop-up -->
+    <div class="modal-overlay" id="modal">
+        <div class="modal-content">
+            <button class="close-btn" id="close-btn"><i class="fa-solid fa-xmark"></i></button>
+            <div class="modal-image"><img id="modal-img" src="" alt="Character Image"></div>
+            <div class="modal-details">
+                <h2 id="modal-name">Nama Karakter</h2>
+                <h4 id="modal-kanji"></h4>
+                <p id="modal-desc">Deskripsi karakter</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- State Management ---
+        const state = {
+            mode: 'all', page: 1, query: '', currentAnimeId: null, animeCharactersCache: [],
+            hasNextPage: false, favorites: JSON.parse(localStorage.getItem('animeFavorites')) || [],
+            charSearchTimeout: null, animeSearchTimeout: null, isLoading: false
+        };
+
+        const el = {
+            gallery: document.getElementById('gallery'), 
+            searchInput: document.getElementById('search-input'), searchDropdown: document.getElementById('search-dropdown'),
+            animeSearchInput: document.getElementById('anime-search-input'), animeSearchDropdown: document.getElementById('anime-search-dropdown'),
+            status: document.getElementById('status-container'), sectionTitle: document.getElementById('section-title'),
+            loadMoreContainer: document.getElementById('load-more-container'), btnLoadMore: document.getElementById('btn-load-more'),
+            btnAll: document.getElementById('btn-all'), btnTop: document.getElementById('btn-top'),
+            btnLeast: document.getElementById('btn-least'), btnFav: document.getElementById('btn-fav'),
+            btnRandom: document.getElementById('btn-random'), themeToggle: document.getElementById('theme-toggle'),
+            modal: document.getElementById('modal'), closeBtn: document.getElementById('close-btn'),
+            modalImg: document.getElementById('modal-img'), modalName: document.getElementById('modal-name'),
+            modalKanji: document.getElementById('modal-kanji'), modalDesc: document.getElementById('modal-desc')
+        };
+
+        // --- SISTEM TEMA ---
+        function initTheme() {
+            const savedTheme = localStorage.getItem('anidexTheme') || 'dark';
+            if (savedTheme === 'light') {
+                document.body.classList.add('light-mode');
+                el.themeToggle.innerHTML = '<i class="fa-solid fa-moon"></i>';
+            }
+        }
+        initTheme();
+
+        el.themeToggle.addEventListener('click', () => {
+            document.body.classList.toggle('light-mode');
+            const isLight = document.body.classList.contains('light-mode');
+            el.themeToggle.innerHTML = isLight ? '<i class="fa-solid fa-moon"></i>' : '<i class="fa-solid fa-sun"></i>';
+            localStorage.setItem('anidexTheme', isLight ? 'light' : 'dark');
+        });
+
+        // --- 1. LIVE SEARCH: KARAKTER ---
+        el.searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.trim();
+            clearTimeout(state.charSearchTimeout);
+
+            if (query.length < 1) {
+                el.searchDropdown.classList.remove('active');
+                if (query.length === 0 && state.mode === 'search') { setMode('all'); fetchCharacters(false); }
+                return;
+            }
+
+            el.searchDropdown.classList.add('active');
+            el.searchDropdown.innerHTML = `<div class="dropdown-loading"><i class="fa-solid fa-spinner fa-spin"></i> Mencari karakter...</div>`;
+
+            state.charSearchTimeout = setTimeout(async () => {
+                try {
+                    const res = await fetch(`https://api.jikan.moe/v4/characters?q=${query}&order_by=favorites&sort=desc&limit=5`);
+                    const data = await res.json();
+                    if (data.data && data.data.length > 0) renderCharSuggestions(data.data);
+                    else el.searchDropdown.innerHTML = `<div class="dropdown-loading">Karakter tidak ditemukan.</div>`;
+                } catch (err) { el.searchDropdown.innerHTML = `<div class="dropdown-loading">Gagal memuat saran.</div>`; }
+            }, 500);
+        });
+
+        function renderCharSuggestions(characters) {
+            el.searchDropdown.innerHTML = '';
+            characters.forEach(char => {
+                const img = char.images?.jpg?.image_url || 'https://via.placeholder.com/45?text=No';
+                const div = document.createElement('div'); div.className = 'suggestion-item round-img';
+                div.innerHTML = `<img src="${img}" alt="${char.name}"><div><span>${char.name}</span><small>${char.anime && char.anime.length > 0 ? char.anime[0].anime.title : 'Karakter'}</small></div>`;
+                div.onclick = () => executeCharSearch(char.name);
+                el.searchDropdown.appendChild(div);
+            });
+        }
+
+        function executeCharSearch(keyword) {
+            el.searchInput.value = keyword; el.searchDropdown.classList.remove('active');
+            el.animeSearchInput.value = ''; el.searchInput.blur(); // Dismiss keyboard HP
+            setMode('search'); state.query = keyword; fetchCharacters(false);
+        }
+
+        el.searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); const q = el.searchInput.value.trim(); if(q.length > 0) executeCharSearch(q); }
+        });
+
+        // --- 2. LIVE SEARCH: JUDUL ANIME ---
+        el.animeSearchInput.addEventListener('input', (e) => {
+            const query = e.target.value.trim();
+            clearTimeout(state.animeSearchTimeout);
+
+            if (query.length < 1) {
+                el.animeSearchDropdown.classList.remove('active');
+                return;
+            }
+
+            el.animeSearchDropdown.classList.add('active');
+            el.animeSearchDropdown.innerHTML = `<div class="dropdown-loading"><i class="fa-solid fa-spinner fa-spin"></i> Mencari judul anime...</div>`;
+
+            state.animeSearchTimeout = setTimeout(async () => {
+                try {
+                    const res = await fetch(`https://api.jikan.moe/v4/anime?q=${query}&order_by=members&sort=desc&limit=5`);
+                    const data = await res.json();
+                    if (data.data && data.data.length > 0) renderAnimeSuggestions(data.data);
+                    else el.animeSearchDropdown.innerHTML = `<div class="dropdown-loading">Anime tidak ditemukan.</div>`;
+                } catch (err) { el.animeSearchDropdown.innerHTML = `<div class="dropdown-loading">Gagal memuat saran anime.</div>`; }
+            }, 500);
+        });
+
+        function renderAnimeSuggestions(animes) {
+            el.animeSearchDropdown.innerHTML = '';
+            animes.forEach(anime => {
+                const img = anime.images?.jpg?.image_url || 'https://via.placeholder.com/45?text=No';
+                const div = document.createElement('div'); div.className = 'suggestion-item';
+                div.innerHTML = `<img src="${img}" alt="${anime.title}"><div><span>${anime.title}</span><small>${anime.year ? anime.year : anime.type}</small></div>`;
+                
+                div.onclick = () => {
+                    el.animeSearchInput.value = anime.title; el.animeSearchDropdown.classList.remove('active');
+                    el.searchInput.value = ''; el.animeSearchInput.blur(); // Dismiss keyboard HP
+                    setMode('anime'); state.currentAnimeId = anime.mal_id;
+                    el.sectionTitle.innerHTML = `Karakter dari <span>${anime.title}</span>`;
+                    fetchCharacters(false);
+                };
+                el.animeSearchDropdown.appendChild(div);
+            });
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!el.searchInput.contains(e.target) && !el.searchDropdown.contains(e.target)) el.searchDropdown.classList.remove('active');
+            if (!el.animeSearchInput.contains(e.target) && !el.animeSearchDropdown.contains(e.target)) el.animeSearchDropdown.classList.remove('active');
+        });
+
+        // --- FUNGSI API & RENDER UTAMA ---
+        async function fetchCharacters(isAppend = false) {
+            if (state.isLoading) return;
+            state.isLoading = true;
+
+            if (!isAppend) {
+                el.gallery.innerHTML = ''; el.loadMoreContainer.style.display = 'none';
+                el.status.innerHTML = `<div class="spinner"></div><p style="margin-top:15px;">Mengambil data...</p>`;
+            } else {
+                el.btnLoadMore.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Memuat...`;
+                el.btnLoadMore.disabled = true;
+            }
+
+            try {
+                let finalData = [];
+
+                if (state.mode === 'anime') {
+                    if (!isAppend) {
+                        const res = await fetch(`https://api.jikan.moe/v4/anime/${state.currentAnimeId}/characters`);
+                        const data = await res.json();
+                        state.animeCharactersCache = data.data.map(item => ({
+                            mal_id: item.character.mal_id, name: item.character.name, images: item.character.images,
+                            favorites: item.favorites, about: "Gunakan fitur cari karakter untuk bio lengkap."
+                        })).sort((a, b) => b.favorites - a.favorites); 
+                    }
+                    finalData = state.animeCharactersCache.slice((state.page - 1) * 24, state.page * 24);
+                    state.hasNextPage = (state.page * 24) < state.animeCharactersCache.length;
+                } 
+                else {
+                    let url = '';
+                    if (state.mode === 'top') { url = `https://api.jikan.moe/v4/top/characters?page=${state.page}&limit=24`; el.sectionTitle.innerHTML = `Karakter <span>Terfavorit</span>`; }
+                    else if (state.mode === 'all') { url = `https://api.jikan.moe/v4/characters?page=${state.page}&limit=24`; el.sectionTitle.innerHTML = `Semua <span>Karakter</span>`; }
+                    else if (state.mode === 'least') { url = `https://api.jikan.moe/v4/characters?order_by=favorites&sort=asc&page=${state.page}&limit=24`; el.sectionTitle.innerHTML = `Karakter <span>Tersedikit (0 Fav)</span>`; }
+                    else if (state.mode === 'search') { url = `https://api.jikan.moe/v4/characters?q=${state.query}&order_by=favorites&sort=desc&page=${state.page}&limit=24`; el.sectionTitle.innerHTML = `Pencarian: <span>"${state.query}"</span>`; }
+
+                    const res = await fetch(url); const data = await res.json();
+                    finalData = data.data; state.hasNextPage = data.pagination?.has_next_page;
+                }
+                
+                if (!isAppend) el.status.innerHTML = ''; 
+                
+                if (finalData && finalData.length > 0) {
+                    renderGallery(finalData, isAppend);
+                    if (state.hasNextPage) {
+                        el.loadMoreContainer.style.display = 'block';
+                        el.btnLoadMore.innerHTML = `Muat Lebih Banyak`; el.btnLoadMore.disabled = false;
+                    } else { el.loadMoreContainer.style.display = 'none'; }
+                } else {
+                    if (!isAppend) el.status.innerHTML = `<p>Data tidak ditemukan.</p>`;
+                    el.loadMoreContainer.style.display = 'none';
+                }
+            } catch (err) {
+                if (!isAppend) el.status.innerHTML = `<p><i class="fa-solid fa-triangle-exclamation"></i> Gagal terhubung ke Server Jikan.</p>`;
+                el.btnLoadMore.innerHTML = `Coba Lagi`; el.btnLoadMore.disabled = false;
+            }
+            state.isLoading = false;
+        }
+
+        async function fetchRandomCharacter() {
+            setMode('random'); el.gallery.innerHTML = ''; el.loadMoreContainer.style.display = 'none';
+            el.status.innerHTML = `<div class="spinner"></div><p style="margin-top:15px;">Mencari Gacha...</p>`;
+            el.sectionTitle.innerHTML = `Karakter <span>Acak (Populer)</span>`;
+            try {
+                const randomPage = Math.floor(Math.random() * 15) + 1;
+                const res = await fetch(`https://api.jikan.moe/v4/top/characters?page=${randomPage}&limit=24`);
+                const data = await res.json();
+                if (data && data.data && data.data.length > 0) {
+                    const randomChar = data.data[Math.floor(Math.random() * data.data.length)];
+                    el.status.innerHTML = ''; renderGallery([randomChar], false);
+                } else throw new Error();
+            } catch (err) { el.status.innerHTML = `<p>Gagal. Jangan tekan terlalu cepat.</p>`; }
+        }
+
+        function showFavorites() {
+            setMode('fav'); el.sectionTitle.innerHTML = `Koleksi <span>Favoritku</span>`; el.loadMoreContainer.style.display = 'none';
+            if (state.favorites.length === 0) {
+                el.gallery.innerHTML = ''; el.status.innerHTML = `<p><i class="fa-regular fa-heart"></i> Kamu belum memiliki karakter favorit.</p>`; return;
+            }
+            renderGallery(state.favorites, false);
+        }
+
+        function renderGallery(characters, isAppend = false) {
+            if (!isAppend) el.gallery.innerHTML = ''; el.status.innerHTML = '';
+            characters.forEach((char, index) => {
+                const isFav = state.favorites.some(f => f.mal_id === char.mal_id);
+                const imageUrl = char.images?.jpg?.image_url || 'https://via.placeholder.com/250x350?text=No+Image';
+                const favoritesCount = char.favorites ? char.favorites.toLocaleString() : '0';
+                
+                let rankBadge = '';
+                if (state.mode === 'top' || state.mode === 'anime') {
+                    const actualRank = ((state.page - 1) * 24) + index + 1;
+                    rankBadge = `<div class="rank-badge">#${actualRank}</div>`;
+                }
+
+                const card = document.createElement('div'); card.className = 'card';
+                if(!isAppend) card.style.animationDelay = `${(index % 10) * 0.05}s`;
+                
+                card.innerHTML = `
+                    <div class="card-img-wrapper">
+                        ${rankBadge}
+                        <img src="${imageUrl}" alt="${char.name}" loading="lazy">
+                        <button class="fav-btn ${isFav ? 'favorited' : ''}" data-id="${char.mal_id}"><i class="fa-solid fa-heart"></i></button>
+                        <div class="card-info">
+                            <h3>${char.name}</h3>
+                            <p><i class="fa-solid fa-heart" style="font-size:0.7rem"></i> ${favoritesCount}</p>
+                        </div>
+                    </div>
+                `;
+
+                card.querySelector('img').addEventListener('click', () => openModal(char));
+                card.querySelector('.card-info').addEventListener('click', () => openModal(char));
+                card.querySelector('.fav-btn').addEventListener('click', (e) => {
+                    e.stopPropagation(); toggleFavorite(char, e.currentTarget);
+                });
+                el.gallery.appendChild(card);
+            });
+        }
+
+        function toggleFavorite(char, btnElement) {
+            const index = state.favorites.findIndex(f => f.mal_id === char.mal_id);
+            if (index === -1) { state.favorites.push(char); btnElement.classList.add('favorited'); } 
+            else { state.favorites.splice(index, 1); btnElement.classList.remove('favorited'); if (state.mode === 'fav') showFavorites(); }
+            localStorage.setItem('animeFavorites', JSON.stringify(state.favorites));
+        }
+
+        function openModal(char) {
+            el.modalImg.src = char.images?.jpg?.image_url || ''; el.modalName.textContent = char.name;
+            el.modalKanji.textContent = char.name_kanji || '';
+            const desc = char.about || "Deskripsi karakter tidak tersedia.";
+            el.modalDesc.innerHTML = desc.replace(/\\n/g, '<br>'); 
+            el.modal.classList.add('active'); document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() { el.modal.classList.remove('active'); document.body.style.overflow = 'auto'; }
+
+        function setMode(newMode) {
+            state.mode = newMode; state.page = 1; 
+            el.btnAll.className = 'btn'; el.btnTop.className = 'btn'; el.btnLeast.className = 'btn'; el.btnFav.className = 'btn';
+            
+            if (newMode === 'all') el.btnAll.classList.add('active-all');
+            if (newMode === 'top') el.btnTop.classList.add('active-top');
+            if (newMode === 'least') el.btnLeast.classList.add('active-least');
+            if (newMode === 'fav') el.btnFav.classList.add('active-fav');
+            if (newMode === 'anime') el.btnAll.classList.add('active-anime'); 
+            
+            if (newMode !== 'search') el.searchInput.value = '';
+            if (newMode !== 'anime') el.animeSearchInput.value = ''; 
+        }
+
+        el.btnAll.addEventListener('click', () => { setMode('all'); fetchCharacters(false); });
+        el.btnTop.addEventListener('click', () => { setMode('top'); fetchCharacters(false); });
+        el.btnLeast.addEventListener('click', () => { setMode('least'); fetchCharacters(false); });
+        el.btnFav.addEventListener('click', showFavorites);
+        el.btnRandom.addEventListener('click', fetchRandomCharacter);
+        el.btnLoadMore.addEventListener('click', () => { state.page++; fetchCharacters(true); });
+        el.closeBtn.addEventListener('click', closeModal); el.modalImg.addEventListener('click', closeModal);
+        el.modal.addEventListener('click', (e) => { if (e.target === el.modal) closeModal(); });
+
+        setMode('all'); fetchCharacters(false);
+
+    </script>
+</body>
+</html>
